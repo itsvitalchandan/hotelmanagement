@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Details - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold color-green" href="../index.html"><i class="bi bi-building"></i> Vital
+                Room</a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="../index.html">Home</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="hotels.html">Hotels</a></li>
+                </ul>
+                <ul class="navbar-nav" id="authNav"></ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <!-- Loading Spinner -->
+        <div id="loadingDetails" class="text-center py-5">
+            <div class="spinner-border color-green" role="status"></div>
+        </div>
+
+        <!-- Details Container -->
+        <div id="hotelDetailsContainer" class="d-none">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 class="fw-bold mb-0" id="hotelName">Hotel Name</h2>
+                        <span class="badge bg-warning text-dark fs-5"><i class="bi bi-star-fill"></i> <span
+                                id="hotelRating">4.5</span></span>
+                    </div>
+                    <p class="text-muted fs-5"><i class="bi bi-geo-alt"></i> <span id="hotelLocation">Location</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-md-8">
+                    <img id="mainImage" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1000&q=80"
+                        class="img-fluid rounded shadow-sm w-100" style="max-height: 500px; object-fit: cover;"
+                        alt="Hotel Image">
+                </div>
+                <div class="col-md-4">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <h4 class="fw-bold mb-3">About this hotel</h4>
+                            <p id="hotelDescription">Description goes here.</p>
+
+                            <hr>
+
+                            <h5 class="fw-bold mb-3">Amenities</h5>
+                            <ul class="list-unstyled" id="hotelAmenities">
+                                <li><i class="bi bi-wifi text-primary me-2"></i> Free WiFi</li>
+                                <li><i class="bi bi-snow text-primary me-2"></i> AC</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <h3 class="fw-bold mb-4">Available Rooms</h3>
+                    <div id="roomsList" class="row g-4">
+                        <!-- Rooms loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reviews Section -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <h3 class="fw-bold mb-4">Reviews</h3>
+                    <div id="reviewsList" class="mb-4">
+                        <!-- Reviews loaded here -->
+                    </div>
+
+                    <div id="reviewFormContainer" class="card shadow-sm border-0 d-none">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3">Write a Review</h5>
+                            <form id="reviewForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Rating</label>
+                                    <select class="form-select" id="reviewRating" required>
+                                        <option value="5">5 - Excellent</option>
+                                        <option value="4">4 - Very Good</option>
+                                        <option value="3">3 - Average</option>
+                                        <option value="2">2 - Poor</option>
+                                        <option value="1">1 - Terrible</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Comment</label>
+                                    <textarea class="form-control" id="reviewComment" rows="3" required></textarea>
+                                </div>
+                                <button type="submit" class="btn bg-green text-white">Submit Review</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div id="loginToReview" class="alert alert-info">
+                        Please <a href="login.html" class="fw-bold">login</a> to write a review.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Handle auth state
+            const user = localStorage.getItem('user');
+            if (user) {
+                const userData = JSON.parse(user);
+                document.getElementById('authNav').innerHTML = `
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle fw-bold" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> ${userData.fullName}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="dashboard.html">Dashboard</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="logout()">Logout</a></li>
+                    </ul>
+                </li>
+            `;
+            } else {
+                document.getElementById('authNav').innerHTML = `
+                <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+                <li class="nav-item"><a class="btn bg-green text-white ms-2" href="register.html">Register</a></li>
+            `;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const hotelId = urlParams.get('id');
+            if (hotelId) {
+                loadHotelDetails(hotelId);
+                loadHotelRooms(hotelId);
+                loadHotelReviews(hotelId);
+
+                if (user) {
+                    document.getElementById('reviewFormContainer').classList.remove('d-none');
+                    document.getElementById('loginToReview').classList.add('d-none');
+
+                    document.getElementById('reviewForm').addEventListener('submit', (e) => submitReview(e, hotelId));
+                }
+            } else {
+                window.location.href = 'hotels.html';
+            }
+        });
+
+        async function loadHotelDetails(id) {
+            try {
+                const res = await fetch(`http://localhost:8080/api/hotels/${id}`);
+                if (res.ok) {
+                    const hotel = await res.json();
+                    document.getElementById('hotelName').textContent = hotel.name;
+                    document.getElementById('hotelRating').textContent = hotel.rating;
+                    document.getElementById('hotelLocation').textContent = hotel.location;
+                    document.getElementById('hotelDescription').textContent = hotel.description;
+
+                    if (hotel.images && hotel.images.length > 0) {
+                        document.getElementById('mainImage').src = hotel.images[0];
+                    }
+
+                    const amenitiesContainer = document.getElementById('hotelAmenities');
+                    if (hotel.amenities && hotel.amenities.length > 0) {
+                        amenitiesContainer.innerHTML = '';
+                        hotel.amenities.forEach(a => {
+                            amenitiesContainer.innerHTML += `<li><i class="bi bi-check-circle text-primary me-2"></i> ${a}</li>`;
+                        });
+                    }
+
+                    document.getElementById('loadingDetails').classList.add('d-none');
+                    document.getElementById('hotelDetailsContainer').classList.remove('d-none');
+                }
+            } catch (e) {
+                console.error('Error fetching details:', e);
+            }
+        }
+
+        async function loadHotelRooms(id) {
+            try {
+                const res = await fetch(`http://localhost:8080/api/rooms/hotel/${id}/available`);
+                if (res.ok) {
+                    const rooms = await res.json();
+                    const container = document.getElementById('roomsList');
+                    container.innerHTML = '';
+
+                    if (rooms.length === 0) {
+                        container.innerHTML = '<div class="col-12"><p class="text-danger fw-bold">No rooms available for this hotel currently.</p></div>';
+                        return;
+                    }
+
+                    rooms.forEach(room => {
+                        container.innerHTML += `
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <h5 class="fw-bold text-primary">${room.roomType} Room</h5>
+                                        <span class="fw-bold">₹${room.price}/night</span>
+                                    </div>
+                                    <p class="text-muted small mb-3"><i class="bi bi-people"></i> Max ${room.capacity} Guests</p>
+                                    <p>${room.description || 'Comfortable room with all necessary amenities.'}</p>
+                                    <button class="btn bg-green text-white w-100 mt-auto" onclick="bookRoom(${room.id}, ${room.price})">Book Now</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    });
+                }
+            } catch (e) {
+                console.error('Error fetching rooms:', e);
+            }
+        }
+
+        function bookRoom(roomId, price) {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Please login to book a room!');
+                window.location.href = `login.html?redirect=hotel-details.html?id=${new URLSearchParams(window.location.search).get('id')}`;
+                return;
+            }
+
+            window.location.href = `booking.html?roomId=${roomId}&price=${price}`;
+        }
+
+        async function loadHotelReviews(id) {
+            try {
+                const res = await fetch(`http://localhost:8080/api/reviews/hotel/${id}`);
+                if (res.ok) {
+                    const reviews = await res.json();
+                    const container = document.getElementById('reviewsList');
+                    container.innerHTML = '';
+
+                    if (reviews.length === 0) {
+                        container.innerHTML = '<p class="text-muted">No reviews yet. Be the first to review!</p>';
+                        return;
+                    }
+
+                    reviews.forEach(review => {
+                        const stars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+                        const date = new Date(review.createdAt).toLocaleDateString();
+                        container.innerHTML += `
+                            <div class="card border-0 border-bottom mb-3 pb-3 rounded-0">
+                                <div class="card-body p-0">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="fw-bold mb-1">${review.userName}</h6>
+                                        <span class="text-warning">${stars}</span>
+                                    </div>
+                                    <small class="text-muted mb-2 d-block">${date}</small>
+                                    <p class="mb-0">${review.comment}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (e) {
+                console.error('Error fetching reviews:', e);
+            }
+        }
+
+        async function submitReview(e, hotelId) {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const rating = document.getElementById('reviewRating').value;
+            const comment = document.getElementById('reviewComment').value;
+
+            try {
+                const res = await fetch('http://localhost:8080/api/reviews', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        hotelId: hotelId,
+                        rating: parseInt(rating),
+                        comment: comment
+                    })
+                });
+
+                if (res.ok) {
+                    alert('Review submitted successfully!');
+                    document.getElementById('reviewForm').reset();
+                    loadHotelReviews(hotelId);
+                    loadHotelDetails(hotelId);
+                } else {
+                    alert('Failed to submit review.');
+                }
+            } catch (error) {
+                console.error('Error submitting review:', error);
+                alert('An error occurred. Please try again later.');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.reload();
+        }
+    </script>
+</body>
+
+</html>

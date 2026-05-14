@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Hotels - Admin - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold text-white" href="../index.html"><i class="bi bi-shield-lock"></i> Vital Room Admin</a>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link text-white" href="dashboard.html">User Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link text-danger fw-bold" href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-2 bg-white min-vh-100 shadow-sm pt-4 px-0">
+            <div class="list-group list-group-flush">
+                <a href="admin-dashboard.html" class="list-group-item list-group-item-action border-0"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+                <a href="manage-hotels.html" class="list-group-item list-group-item-action active border-0"><i class="bi bi-building me-2"></i> Manage Hotels</a>
+                <a href="manage-rooms.html" class="list-group-item list-group-item-action border-0"><i class="bi bi-door-open me-2"></i> Manage Rooms</a>
+                <a href="all-bookings.html" class="list-group-item list-group-item-action border-0"><i class="bi bi-journal-check me-2"></i> All Bookings</a>
+                <a href="all-users.html" class="list-group-item list-group-item-action border-0"><i class="bi bi-people me-2"></i> Users</a>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-10 py-4 px-4">
+            <h2 class="fw-bold mb-4">Add New Hotel</h2>
+            
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <form id="addHotelForm">
+                        <div id="formAlert" class="alert d-none"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Hotel Name</label>
+                                <input type="text" class="form-control" id="name" placeholder="e.g., Grand Vital Hotel" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Location</label>
+                                <input type="text" class="form-control" id="location" placeholder="e.g., New York, NY" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Latitude (Optional)</label>
+                                <input type="number" class="form-control" id="latitude" step="any">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Longitude (Optional)</label>
+                                <input type="number" class="form-control" id="longitude" step="any">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Description</label>
+                                <textarea class="form-control" id="description" rows="3" placeholder="Describe the hotel..." required></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Policies</label>
+                                <textarea class="form-control" id="policies" rows="2" placeholder="Check-in/Check-out times, cancellation rules, etc."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Hotel Photos</label>
+                                <input type="file" class="form-control" id="hotelPhotos" multiple accept="image/*">
+                            </div>
+
+                            <div class="col-12 mt-4">
+                                <button type="submit" class="btn btn-primary" id="addBtn">
+                                    <i class="bi bi-plus-circle"></i> Add Hotel
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <h2 class="fw-bold mb-4 mt-5">Existing Hotels</h2>
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Location</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hotelList">
+                                <tr><td colspan="4" class="text-center">Loading hotels...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const token = localStorage.getItem('token');
+        const user = localStorage.getItem('user');
+        
+        if (!token || !user) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const userData = JSON.parse(user);
+        if (!userData.roles || !userData.roles.includes('ROLE_ADMIN')) {
+            alert('Access denied. Admins only.');
+            window.location.href = 'dashboard.html';
+            return;
+        }
+
+        if (userData.email !== 'admin@vitalroom.com') {
+            const usersLink = document.querySelector('a[href="all-users.html"]');
+            if (usersLink) usersLink.style.display = 'none';
+        }
+
+        document.getElementById('addHotelForm').addEventListener('submit', handleAddHotel);
+        
+        loadHotelsList();
+    });
+
+    async function loadHotelsList() {
+        const token = localStorage.getItem('token');
+        const tbody = document.getElementById('hotelList');
+        
+        try {
+            const res = await fetch('http://localhost:8080/api/hotels');
+            if (res.ok) {
+                const hotels = await res.json();
+                tbody.innerHTML = '';
+                
+                if (hotels.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center">No hotels found.</td></tr>';
+                    return;
+                }
+
+                hotels.forEach(hotel => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${hotel.id}</td>
+                        <td><strong>${hotel.name}</strong></td>
+                        <td>${hotel.location}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deleteHotel(${hotel.id})">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Failed to load hotels.</td></tr>';
+            }
+        } catch (e) {
+            console.error('Error loading hotels', e);
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Error loading hotels.</td></tr>';
+        }
+    }
+
+    async function deleteHotel(id) {
+        if (!confirm('Are you sure you want to delete this hotel? All associated rooms and bookings may also be deleted depending on the database setup.')) {
+            return;
+        }
+
+        const token = localStorage.getItem('token');
+        try {
+            const res = await fetch(`http://localhost:8080/api/hotels/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (res.ok) {
+                alert('Hotel deleted successfully!');
+                loadHotelsList(); // reload the list
+            } else {
+                const err = await res.json();
+                alert(err.message || 'Failed to delete hotel.');
+            }
+        } catch (error) {
+            console.error('Error deleting hotel:', error);
+            alert('A network error occurred while deleting the hotel.');
+        }
+    }
+
+    async function handleAddHotel(e) {
+        e.preventDefault();
+        const token = localStorage.getItem('token');
+        const btn = document.getElementById('addBtn');
+        const alertBox = document.getElementById('formAlert');
+
+        const photoFiles = document.getElementById('hotelPhotos').files;
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Adding...';
+        alertBox.className = 'alert d-none';
+
+        try {
+            let uploadedImageUrls = [];
+            
+            // Upload photos if any
+            if (photoFiles.length > 0) {
+                const formData = new FormData();
+                for (let i = 0; i < photoFiles.length; i++) {
+                    formData.append('files', photoFiles[i]);
+                }
+                
+                const uploadRes = await fetch('http://localhost:8080/api/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+                
+                if (uploadRes.ok) {
+                    uploadedImageUrls = await uploadRes.json();
+                } else {
+                    throw new Error('Failed to upload photos.');
+                }
+            }
+
+            const payload = {
+                name: document.getElementById('name').value,
+                location: document.getElementById('location').value,
+                latitude: document.getElementById('latitude').value ? parseFloat(document.getElementById('latitude').value) : null,
+                longitude: document.getElementById('longitude').value ? parseFloat(document.getElementById('longitude').value) : null,
+                description: document.getElementById('description').value,
+                policies: document.getElementById('policies').value,
+                images: uploadedImageUrls
+            };
+
+            const res = await fetch(`http://localhost:8080/api/hotels`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alertBox.className = 'alert alert-success';
+                alertBox.textContent = 'Hotel added successfully!';
+                document.getElementById('addHotelForm').reset();
+                loadHotelsList(); // reload the list
+            } else {
+                const err = await res.json();
+                alertBox.className = 'alert alert-danger';
+                alertBox.textContent = err.message || 'Failed to add hotel.';
+            }
+        } catch (error) {
+            alertBox.className = 'alert alert-danger';
+            alertBox.textContent = error.message || 'A network error occurred. Please try again.';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Hotel';
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '../index.html';
+    }
+</script>
+</body>
+</html>

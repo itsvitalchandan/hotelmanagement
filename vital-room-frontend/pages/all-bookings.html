@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Bookings - Admin - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold text-white" href="../index.html"><i class="bi bi-shield-lock"></i> Vital Room
+                Admin</a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link text-white" href="dashboard.html">User Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-danger fw-bold" href="#" onclick="logout()">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 bg-white min-vh-100 shadow-sm pt-4 px-0">
+                <div class="list-group list-group-flush">
+                    <a href="admin-dashboard.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+                    <a href="manage-hotels.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-building me-2"></i> Manage Hotels</a>
+                    <a href="manage-rooms.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-door-open me-2"></i> Manage Rooms</a>
+                    <a href="all-bookings.html" class="list-group-item list-group-item-action active border-0"><i
+                            class="bi bi-journal-check me-2"></i> All Bookings</a>
+                    <a href="all-users.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-people me-2"></i> Users</a>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 py-4 px-4">
+                <h2 class="fw-bold mb-4">All Bookings</h2>
+
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-4">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>User</th>
+                                        <th>Hotel</th>
+                                        <th>Room</th>
+                                        <th>Dates</th>
+                                        <th>Amount (₹)</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bookingsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center py-4">
+                                            <div class="spinner-border text-primary" role="status"></div>
+                                            <p class="mt-2 text-muted">Loading bookings...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+
+            if (!token || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const userData = JSON.parse(user);
+            if (!userData.roles || !userData.roles.includes('ROLE_ADMIN')) {
+                alert('Access denied. Admins only.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            if (userData.email !== 'admin@vitalroom.com') {
+                const usersLink = document.querySelector('a[href="all-users.html"]');
+                if (usersLink) usersLink.style.display = 'none';
+            }
+
+            loadAllBookings();
+        });
+
+        async function loadAllBookings() {
+            const token = localStorage.getItem('token');
+            const tbody = document.getElementById('bookingsTableBody');
+
+            try {
+                const res = await fetch('http://localhost:8080/api/bookings/all', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (res.ok) {
+                    const bookings = await res.json();
+                    
+                    if (bookings.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">No bookings found.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = '';
+                    bookings.forEach(booking => {
+                        const statusBadgeClass = getStatusBadgeClass(booking.status);
+                        
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>#${booking.id}</td>
+                                <td><span class="fw-bold">${booking.userName || 'User ' + booking.userId}</span></td>
+                                <td>${booking.hotelName || 'Hotel ' + booking.hotelId}</td>
+                                <td>${booking.roomNumber || 'Room ' + booking.roomId}</td>
+                                <td>
+                                    <small class="d-block text-muted">In: ${booking.checkInDate}</small>
+                                    <small class="d-block text-muted">Out: ${booking.checkOutDate}</small>
+                                </td>
+                                <td><span class="fw-bold text-success">₹${booking.totalAmount}</span></td>
+                                <td><span class="badge ${statusBadgeClass}">${booking.status}</span></td>
+                                <td>
+                                    ${booking.status !== 'CANCELLED' 
+                                        ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelBooking(${booking.id})"><i class="bi bi-x-circle"></i> Cancel</button>` 
+                                        : '<span class="text-muted small">Cancelled</span>'}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Failed to load bookings.</td></tr>';
+                }
+            } catch (e) {
+                console.error('Error loading bookings', e);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Network error occurred.</td></tr>';
+            }
+        }
+
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'CONFIRMED': return 'bg-success';
+                case 'PENDING': return 'bg-warning text-dark';
+                case 'CANCELLED': return 'bg-danger';
+                default: return 'bg-secondary';
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+            
+            const token = localStorage.getItem('token');
+            try {
+                const res = await fetch(`http://localhost:8080/api/bookings/${bookingId}/cancel`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (res.ok) {
+                    alert('Booking cancelled successfully.');
+                    loadAllBookings();
+                } else {
+                    alert('Failed to cancel booking.');
+                }
+            } catch (e) {
+                console.error('Error cancelling booking', e);
+                alert('A network error occurred.');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '../index.html';
+        }
+    </script>
+</body>
+
+</html>

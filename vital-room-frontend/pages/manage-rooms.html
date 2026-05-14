@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Rooms - Admin - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold text-white" href="../index.html"><i class="bi bi-shield-lock"></i> Vital Room
+                Admin</a>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link text-white" href="dashboard.html">User Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-danger fw-bold" href="#" onclick="logout()">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 bg-white min-vh-100 shadow-sm pt-4 px-0">
+                <div class="list-group list-group-flush">
+                    <a href="admin-dashboard.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+                    <a href="manage-hotels.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-building me-2"></i> Manage Hotels</a>
+                    <a href="manage-rooms.html" class="list-group-item list-group-item-action active border-0"><i
+                            class="bi bi-door-open me-2"></i> Manage Rooms</a>
+                    <a href="all-bookings.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-journal-check me-2"></i> All Bookings</a>
+                    <a href="all-users.html" class="list-group-item list-group-item-action border-0"><i
+                            class="bi bi-people me-2"></i> Users</a>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 py-4 px-4">
+                <h2 class="fw-bold mb-4">Add New Room</h2>
+
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body p-4">
+                        <form id="addRoomForm">
+                            <div id="formAlert" class="alert d-none"></div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Select Hotel</label>
+                                    <select class="form-select" id="hotelId" required>
+                                        <option value="">Loading hotels...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Room Number</label>
+                                    <input type="text" class="form-control" id="roomNumber"
+                                        placeholder="e.g., 101, 204B" required>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold">Room Type</label>
+                                    <select class="form-select" id="roomType" required>
+                                        <option value="SINGLE">Single</option>
+                                        <option value="DOUBLE">Double</option>
+                                        <option value="DELUXE">Deluxe</option>
+                                        <option value="SUITE">Suite</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Price Per Night (₹)</label>
+                                    <input type="number" class="form-control" id="price" min="0" step="0.01" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Discount (%)</label>
+                                    <input type="number" class="form-control" id="discountPercentage" min="0" max="100" step="0.1" value="0">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Final Price (₹)</label>
+                                    <input type="number" class="form-control bg-light" id="discountedPrice" readonly>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Capacity (Persons)</label>
+                                    <input type="number" class="form-control" id="capacity" min="1" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Total Rooms</label>
+                                    <input type="number" class="form-control" id="totalRooms" min="1" required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Description</label>
+                                    <textarea class="form-control" id="description" rows="3"
+                                        placeholder="Room amenities, views, etc." required></textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Room Photos</label>
+                                    <input type="file" class="form-control" id="roomPhotos" multiple accept="image/*">
+                                </div>
+
+                                <div class="col-12 mt-4">
+                                    <button type="submit" class="btn btn-primary" id="addBtn">
+                                        <i class="bi bi-plus-circle"></i> Add Room
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+
+            if (!token || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const userData = JSON.parse(user);
+            if (!userData.roles || !userData.roles.includes('ROLE_ADMIN')) {
+                alert('Access denied. Admins only.');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            if (userData.email !== 'admin@vitalroom.com') {
+                const usersLink = document.querySelector('a[href="all-users.html"]');
+                if (usersLink) usersLink.style.display = 'none';
+            }
+
+            loadHotels();
+
+            document.getElementById('addRoomForm').addEventListener('submit', handleAddRoom);
+        });
+
+        async function loadHotels() {
+            try {
+                const res = await fetch('http://localhost:8080/api/hotels');
+                if (res.ok) {
+                    const hotels = await res.json();
+                    const hotelSelect = document.getElementById('hotelId');
+                    hotelSelect.innerHTML = '<option value="">-- Select a Hotel --</option>';
+
+                    hotels.forEach(hotel => {
+                        const option = document.createElement('option');
+                        option.value = hotel.id;
+                        option.textContent = `${hotel.name} - ${hotel.location}`;
+                        hotelSelect.appendChild(option);
+                    });
+                }
+            } catch (e) {
+                console.error('Error loading hotels', e);
+                document.getElementById('hotelId').innerHTML = '<option value="">Error loading hotels</option>';
+            }
+        }
+
+        async function handleAddRoom(e) {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            const btn = document.getElementById('addBtn');
+            const alertBox = document.getElementById('formAlert');
+
+            const hotelId = document.getElementById('hotelId').value;
+            const photoFiles = document.getElementById('roomPhotos').files;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Adding...';
+            alertBox.className = 'alert d-none';
+
+            try {
+                let uploadedImageUrls = [];
+
+                // Upload photos if any
+                if (photoFiles.length > 0) {
+                    const formData = new FormData();
+                    for (let i = 0; i < photoFiles.length; i++) {
+                        formData.append('files', photoFiles[i]);
+                    }
+
+                    const uploadRes = await fetch('http://localhost:8080/api/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+
+                    if (uploadRes.ok) {
+                        uploadedImageUrls = await uploadRes.json();
+                    } else {
+                        throw new Error('Failed to upload photos.');
+                    }
+                }
+
+                const payload = {
+                    roomNumber: document.getElementById('roomNumber').value,
+                    roomType: document.getElementById('roomType').value,
+                    price: parseFloat(document.getElementById('price').value),
+                    discountPercentage: parseFloat(document.getElementById('discountPercentage').value || 0),
+                    capacity: parseInt(document.getElementById('capacity').value),
+                    totalRooms: parseInt(document.getElementById('totalRooms').value),
+                    description: document.getElementById('description').value,
+                    images: uploadedImageUrls
+                };
+
+                const res = await fetch(`http://localhost:8080/api/rooms/hotel/${hotelId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alertBox.className = 'alert alert-success';
+                    alertBox.textContent = 'Room added successfully!';
+                    document.getElementById('addRoomForm').reset();
+                } else {
+                    const err = await res.json();
+                    alertBox.className = 'alert alert-danger';
+                    alertBox.textContent = err.message || 'Failed to add room.';
+                }
+            } catch (error) {
+                alertBox.className = 'alert alert-danger';
+                alertBox.textContent = error.message || 'A network error occurred. Please try again.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Room';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '../index.html';
+        }
+
+        // Auto calculate final price
+        const priceInput = document.getElementById('price');
+        const discountInput = document.getElementById('discountPercentage');
+        const finalPriceInput = document.getElementById('discountedPrice');
+
+        function calculateFinalPrice() {
+            const price = parseFloat(priceInput.value) || 0;
+            const discount = parseFloat(discountInput.value) || 0;
+            if (discount > 0) {
+                const discountAmt = price * (discount / 100);
+                finalPriceInput.value = (price - discountAmt).toFixed(2);
+            } else {
+                finalPriceInput.value = price.toFixed(2);
+            }
+        }
+
+        priceInput.addEventListener('input', calculateFinalPrice);
+        discountInput.addEventListener('input', calculateFinalPrice);
+
+    </script>
+</body>
+
+</html>

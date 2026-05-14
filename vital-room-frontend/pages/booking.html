@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Room - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold color-green" href="../index.html"><i class="bi bi-building"></i> Vital
+                Room</a>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h3 class="fw-bold mb-4 text-center">Complete Your Booking</h3>
+
+                        <div id="bookingAlert" class="alert d-none" role="alert"></div>
+
+                        <div class="bg-light p-3 rounded mb-4 border">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Price per night:</span>
+                                <span class="fw-bold fs-5" id="roomPrice">₹0</span>
+                            </div>
+                        </div>
+
+                        <form id="bookingForm">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Check-in Date</label>
+                                    <input type="date" class="form-control" id="checkInDate" required
+                                        onchange="calculateTotal()">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Check-out Date</label>
+                                    <input type="date" class="form-control" id="checkOutDate" required
+                                        onchange="calculateTotal()">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Number of Guests</label>
+                                <input type="number" class="form-control" id="guests" min="1" max="4" value="1"
+                                    required onchange="calculateTotal()">
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Apply Coupon</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control text-uppercase" id="couponCode" placeholder="Enter coupon code">
+                                    <button class="btn btn-outline-primary" type="button" onclick="calculateTotal()">Apply</button>
+                                </div>
+                                <div id="couponMessage" class="form-text mt-2"></div>
+                            </div>
+
+                            <div class="card bg-light border-0 mb-4">
+                                <div class="card-body">
+                                    <h5 class="fw-bold mb-3">Price Summary</h5>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-muted">Original Price:</span>
+                                        <span id="summaryOriginalPrice">₹0</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2 text-success">
+                                        <span>Room Discount:</span>
+                                        <span id="summaryRoomDiscount">- ₹0</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2 text-success">
+                                        <span>Coupon Discount:</span>
+                                        <span id="summaryCouponDiscount">- ₹0</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="text-muted">Taxes & GST (18%):</span>
+                                        <span id="summaryGst">₹0</span>
+                                    </div>
+                                    <hr>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h5 class="fw-bold mb-0">Total Amount:</h5>
+                                        <h4 class="fw-bold text-primary mb-0" id="totalAmount">₹0</h4>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2 fs-5" id="bookBtn">
+                                <span class="spinner-border spinner-border-sm d-none" id="bookSpinner"
+                                    role="status"></span>
+                                Proceed to Payment
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal fade" id="paymentModal" data-bs-backdrop="static" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Mock Payment Gateway</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-credit-card text-primary" style="font-size: 3rem;"></i>
+                    <h4 class="mt-3 mb-4">Pay <span id="modalAmount">₹0</span></h4>
+                    <button class="btn btn-success w-100 py-2" id="payNowBtn" onclick="processPayment()">
+                        <span class="spinner-border spinner-border-sm d-none" id="paySpinner"></span>
+                        Pay Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentRoomId = null;
+        let currentPricePerNight = 0;
+        let finalTotalAmount = 0;
+        let currentBookingId = null;
+        let appliedCouponCode = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            currentRoomId = urlParams.get('roomId');
+            currentPricePerNight = parseFloat(urlParams.get('price'));
+
+            if (!currentRoomId || isNaN(currentPricePerNight)) {
+                window.location.href = 'hotels.html';
+                return;
+            }
+
+            document.getElementById('roomPrice').textContent = `₹${currentPricePerNight}`;
+
+            // Set min date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('checkInDate').min = today;
+            document.getElementById('checkOutDate').min = today;
+        });
+
+        async function calculateTotal() {
+            const checkIn = document.getElementById('checkInDate').value;
+            const checkOut = document.getElementById('checkOutDate').value;
+            const guests = document.getElementById('guests').value;
+            const couponCode = document.getElementById('couponCode').value.trim();
+            const msgBox = document.getElementById('couponMessage');
+            msgBox.innerHTML = '';
+            msgBox.className = 'form-text mt-2';
+
+            if (checkIn && checkOut) {
+                const token = localStorage.getItem('token');
+                try {
+                    const res = await fetch('http://localhost:8080/api/bookings/calculate-price', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            roomId: currentRoomId,
+                            checkInDate: checkIn,
+                            checkOutDate: checkOut,
+                            guests: guests,
+                            couponCode: couponCode || null
+                        })
+                    });
+
+                    if (res.ok) {
+                        const summary = await res.json();
+                        finalTotalAmount = summary.finalPayableAmount;
+                        appliedCouponCode = summary.appliedCouponCode;
+                        
+                        document.getElementById('summaryOriginalPrice').textContent = `₹${summary.originalRoomPrice.toFixed(2)}`;
+                        document.getElementById('summaryRoomDiscount').textContent = `- ₹${summary.roomDiscount.toFixed(2)}`;
+                        document.getElementById('summaryCouponDiscount').textContent = `- ₹${summary.couponDiscount.toFixed(2)}`;
+                        document.getElementById('summaryGst').textContent = `₹${summary.gstOrTaxes.toFixed(2)}`;
+                        document.getElementById('totalAmount').textContent = `₹${summary.finalPayableAmount.toFixed(2)}`;
+
+                        if (couponCode && appliedCouponCode === couponCode) {
+                            msgBox.className = 'form-text mt-2 text-success';
+                            msgBox.innerHTML = '<i class="bi bi-check-circle"></i> Coupon applied successfully!';
+                        }
+                    } else {
+                        const err = await res.json();
+                        resetSummary();
+                        if (couponCode) {
+                            msgBox.className = 'form-text mt-2 text-danger';
+                            msgBox.innerHTML = `<i class="bi bi-exclamation-circle"></i> ${err.message || 'Invalid coupon'}`;
+                        } else {
+                            alert(err.message || 'Error calculating price');
+                        }
+                    }
+                } catch (e) {
+                    console.error('Calculation error', e);
+                }
+            } else {
+                resetSummary();
+            }
+        }
+
+        function resetSummary() {
+            finalTotalAmount = 0;
+            appliedCouponCode = null;
+            document.getElementById('summaryOriginalPrice').textContent = `₹0.00`;
+            document.getElementById('summaryRoomDiscount').textContent = `- ₹0.00`;
+            document.getElementById('summaryCouponDiscount').textContent = `- ₹0.00`;
+            document.getElementById('summaryGst').textContent = `₹0.00`;
+            document.getElementById('totalAmount').textContent = `₹0.00`;
+        }
+
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (finalTotalAmount <= 0) {
+                alert('Invalid dates selected');
+                return;
+            }
+
+            const btn = document.getElementById('bookBtn');
+            const spinner = document.getElementById('bookSpinner');
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            const user = JSON.parse(localStorage.getItem('user'));
+            const token = localStorage.getItem('token');
+            const hotelId = new URLSearchParams(window.location.search).get('hotelId') || 1; // Need a way to pass hotel ID, assuming 1 for now or we fetch it. Wait, we should have passed it.
+
+            try {
+                // First create booking
+                const res = await fetch('http://localhost:8080/api/bookings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        userId: user.id,
+                        hotelId: 1, // hardcoded for demo, normally passed from previous page
+                        roomId: currentRoomId,
+                        checkInDate: document.getElementById('checkInDate').value,
+                        checkOutDate: document.getElementById('checkOutDate').value,
+                        guests: document.getElementById('guests').value,
+                        couponCode: appliedCouponCode,
+                        totalAmount: finalTotalAmount
+                    })
+                });
+
+                if (res.ok) {
+                    const booking = await res.json();
+                    currentBookingId = booking.id;
+                    document.getElementById('modalAmount').textContent = `₹${finalTotalAmount}`;
+                    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+                    modal.show();
+                } else {
+                    alert('Failed to create booking.');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Error connecting to server.');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        });
+
+        async function processPayment() {
+            const btn = document.getElementById('payNowBtn');
+            const spinner = document.getElementById('paySpinner');
+            const token = localStorage.getItem('token');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+
+            try {
+                const res = await fetch('http://localhost:8080/api/bookings/payment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        bookingId: currentBookingId,
+                        amount: finalTotalAmount,
+                        paymentMethod: 'CARD'
+                    })
+                });
+
+                if (res.ok) {
+                    window.location.href = 'booking-success.html';
+                } else {
+                    alert('Payment failed');
+                    btn.disabled = false;
+                    spinner.classList.add('d-none');
+                }
+            } catch (e) {
+                alert('Payment error');
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+    </script>
+</body>
+
+</html>

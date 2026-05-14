@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotels - Vital Room</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold color-green" href="../index.html"><i class="bi bi-building"></i> Vital
+                Room</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-toggle="target"
+                href="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="../index.html">Home</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="hotels.html">Hotels</a></li>
+                </ul>
+                <ul class="navbar-nav" id="authNav">
+                    <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+                    <li class="nav-item"><a class="btn btn-primary ms-2" href="register.html">Register</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="row">
+            <!-- Sidebar Filters -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="fw-bold mb-3">Filters</h5>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Search Location</label>
+                            <input type="text" id="searchLocation" class="form-control" placeholder="e.g. New York">
+                        </div>
+                        <button class="btn bg-green text-white w-100" onclick="fetchHotels()">Apply Filters</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hotel List -->
+            <div class="col-lg-9">
+                <h4 class="fw-bold mb-4">Available Hotels</h4>
+                <div id="hotelsList" class="row g-4">
+                    <div class="col-12 text-center" id="loadingHotels">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Handle auth state
+            const user = localStorage.getItem('user');
+            if (user) {
+                const userData = JSON.parse(user);
+                document.getElementById('authNav').innerHTML = `
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle fw-bold" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> ${userData.fullName}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="dashboard.html">Dashboard</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="logout()">Logout</a></li>
+                    </ul>
+                </li>
+            `;
+            }
+
+            // Get URL params for location search
+            const urlParams = new URLSearchParams(window.location.search);
+            const locationQuery = urlParams.get('location');
+            if (locationQuery) {
+                document.getElementById('searchLocation').value = locationQuery;
+            }
+
+            fetchHotels();
+        });
+
+        async function fetchHotels() {
+            const location = document.getElementById('searchLocation').value;
+            const container = document.getElementById('hotelsList');
+            container.innerHTML = '<div class="col-12 text-center"><div class="spinner-border text-primary"></div></div>';
+
+            let url = 'http://localhost:8080/api/hotels';
+            if (location) {
+                url = `http://localhost:8080/api/hotels/search?location=${encodeURIComponent(location)}`;
+            }
+
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const hotels = await res.json();
+
+                    if (hotels.length === 0) {
+                        container.innerHTML = '<div class="col-12 text-center py-5"><h5>No hotels found matching your criteria.</h5></div>';
+                        return;
+                    }
+
+                    container.innerHTML = '';
+                    hotels.forEach(hotel => {
+                        const defaultImg = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500&q=80';
+                        const imgUrl = hotel.images && hotel.images.length > 0 ? hotel.images[0] : defaultImg;
+
+                        container.innerHTML += `
+                        <div class="col-12">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="row g-0">
+                                    <div class="col-md-4">
+                                        <img src="${imgUrl}" class="img-fluid rounded-start h-100 object-fit-cover" alt="${hotel.name}" style="min-height: 200px;">
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="card-body d-flex flex-column h-100">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h4 class="card-title fw-bold mb-0">${hotel.name}</h4>
+                                                <span class="badge bg-warning text-dark fs-6"><i class="bi bi-star-fill"></i> ${hotel.rating}</span>
+                                            </div>
+                                            <p class="text-muted"><i class="bi bi-geo-alt"></i> ${hotel.location}</p>
+                                            <p class="card-text">${hotel.description || 'Experience a wonderful stay.'}</p>
+                                            <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
+                                                <div class="text-success fw-bold">Free Cancellation available</div>
+                                                <a href="hotel-details.html?id=${hotel.id}" class="btn bg-green text-white px-4">View Details</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    });
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="col-12 text-center text-danger"><p>Error connecting to server.</p></div>';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.reload();
+        }
+    </script>
+</body>
+
+</html>
